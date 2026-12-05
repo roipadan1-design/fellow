@@ -1,0 +1,1 @@
+Archive snapshot (2026-12-05). Contains the uncommitted working-tree files of old_clone_inside_project (based on stale main 7783077) and the patch of stash@{0}. Nothing here is deployed; kept only so the work is not lost.
