@@ -318,3 +318,12 @@ fee (₪148) are **aggregator-sourced and not yet confirmed at Fresh Paint's own
 8. ~~**After 0012, run `japan_pilot_load_2026-10-19.sql`**~~ **Done 2026-10-19** (run by Claude at the owner's request; verified: 42 Kyoto/Tokyo active sources, 110 events). in the SQL Editor (39 places, 110 events; it updates 8 existing SRC rows and hides 4 below-threshold ones without deleting them). Write "I ran it" and I'll check the live DB.
 9. ~~**Drive:** upload v2~~ **Done 2026-10-19**: Fellow_Master_Database_v2 (Google Sheet id `1lIfynPsXzsnhfYMj6eWpahaXZAD_l5jS8O9IYftS-tk`), verified tab-by-tab against the live DB export. 7 old PASTE-INTO helper files trashed.
 10. **Sheet → Supabase sync is not running at all**: the GitHub secrets `GOOGLE_SHEETS_ID`, `GOOGLE_SHEET_URL`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` are empty, so every scheduled run fails at start (seen 2026-10-19). To turn it on: set those secrets, with `GOOGLE_SHEETS_ID` = the v2 id above, and share v2 with the service account email.
+
+## Rename to Fellow: what is left (2026-12-13)
+Done: GitHub repo is `roipadan1-design/fellow` (PR #32 merged), README/docs/agent files, legacy v1 sheet renamed `Fellow_Master_Database_v1_legacy`.
+
+1. Run `CODE PROJECTS\rename-cue-radar-to-fellow.ps1` (dry run, then `-Apply`) with Claude Code fully closed.
+2. Vercel > project `cue-radar` > Settings > General > Project Name; Supabase > Project Settings > project name. Both need the owner's sign-in.
+3. Choose a domain. Add it in Vercel, then in Supabase Auth (Site URL, Redirect URLs), then update `NEXT_PUBLIC_SITE_URL` and redeploy. Keep the old address working.
+4. Replace `NEXT_PUBLIC_FEEDBACK_EMAIL` in Vercel: the live footer still shows `feedback@cueradar.com`; ownership of that domain is unverified.
+5. Google Drive: rename the folder `CUE RADAR`.
