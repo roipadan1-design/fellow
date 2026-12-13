@@ -10,3 +10,10 @@ Any reply with tasks or a summary: (1) direct answers to the owner's questions, 
 ## Do the work yourself (owner rule)
 Never hand the owner a manual task (editing the master Google Sheet, running SQL, moving files, etc.) before checking, in the same turn, whether a tool available in this session can do it (ToolSearch / connectors status). Copying "owner tasks" from `docs/OWNER_TASKS.md` or the ledger into a reply without that check is a violation.
 Every list of open items must be split into two headed groups: "I can do this" (and then do it, or ask one yes/no) and "Only you can do this" with the concrete reason (e.g. secrets/tokens, external parties). The Google Drive connector in this app can read, create, update and share files; the master DB is the Sheet `Fellow_Master_Database_v2`.
+
+
+## Location & workflow (updated 2026-12-05)
+- This project lives in `C:\Users\ROI\Desktop\Roi Main Folder\CODE PROJECTS\ACTIVE\fellow`. Older paths (Desktop\..., coding\...) are obsolete.
+- Rules: `CODE PROJECTS\WORKFLOW.md`. This repo is the source of truth; the Claude chat project is for research only.
+- Keep `docs/CONTEXT.md` current (snapshot for the chat project). Specs from chat arrive in `docs/specs/`.
+- End every session with commit + push.

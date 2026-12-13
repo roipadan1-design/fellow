@@ -1,6 +1,6 @@
 # Connect v1 and the "Pro" tier — what to watch before touching pricing
 
-Written 2026-09-17. Author: Business Development pass, reviewing `docs/CUE_RADAR_Product_Plan_v2.md` §5.7 in light of Task 10/Task 11 (`docs/tasks/TASK_10_discover_connect_backend.md`, `docs/tasks/TASK_11_discover_connect_frontend.md`) and the AGENTS.md rule-10 amendment logged in `docs/DECISIONS.md` (2026-09-17). Builds on `docs/RESEARCH_market_scan.md` and `docs/VISION.md` — no new market research was done for this memo; every external figure below is repeated from, and cited to, that existing research.
+Written 2026-09-17. Author: Business Development pass, reviewing `docs/archive/PRODUCT_PLAN_v2.md` §5.7 in light of Task 10/Task 11 (`docs/tasks/TASK_10_discover_connect_backend.md`, `docs/tasks/TASK_11_discover_connect_frontend.md`) and the AGENTS.md rule-10 amendment logged in `docs/DECISIONS.md` (2026-09-17). Builds on `docs/RESEARCH_market_scan.md` and `docs/VISION.md` — no new market research was done for this memo; every external figure below is repeated from, and cited to, that existing research.
 
 **Scope of this memo, precisely:** the owner asked what a "Pro" tier could mean now that a first slice of Connect (opt-in discoverable profiles, a Discover directory, a private one-directional follow) is actually being built, rather than purely hypothetical. This is forward-looking analysis of a feature that has not shipped yet and has zero usage data — it is not a claim that Connect already justifies a pricing decision. **This memo does not propose new pricing numbers.** Its job is to say precisely what I'd want to see from the pilot before I'd be comfortable recommending any pricing change tied to Connect, and to flag the two or three ways doing this too early would cost more in trust than it earns in revenue.
 
@@ -8,7 +8,7 @@ Written 2026-09-17. Author: Business Development pass, reviewing `docs/CUE_RADAR
 
 ## 1. What §5.7 actually said, and what's changed since
 
-`docs/CUE_RADAR_Product_Plan_v2.md` §5.7 sketches, explicitly labeled "ideas — not to be decided now" (`רעיונות – לא להחליט עכשיו`):
+`docs/archive/PRODUCT_PLAN_v2.md` §5.7 sketches, explicitly labeled "ideas — not to be decided now" (`רעיונות – לא להחליט עכשיו`):
 
 - **Pro for artists** (~€6/month): daily digest, advanced Fit, materials vault, trip brief, **unlimited Peer Calls**.
 - **Institutions**: verified call listings published directly to the Hub (~€49/call or annual subscription).
@@ -65,4 +65,4 @@ Per the brief: no new price is proposed anywhere in this document, no user or fo
 
 ---
 
-**Sources**: `docs/CUE_RADAR_Product_Plan_v2.md` §5.7, `docs/RESEARCH_market_scan.md` (ArtConnect, Contra, Behance Pro pricing figures, all cited there with primary links), `docs/VISION.md` (Trip Radar pay-to-rank caution, profile-completeness-by-product-moment argument), `docs/tasks/TASK_10_discover_connect_backend.md`, `docs/tasks/TASK_11_discover_connect_frontend.md`, `docs/DECISIONS.md` (2026-09-17 rule-10 amendment entry), `docs/PILOT_PLAN.md`.
+**Sources**: `docs/archive/PRODUCT_PLAN_v2.md` §5.7, `docs/RESEARCH_market_scan.md` (ArtConnect, Contra, Behance Pro pricing figures, all cited there with primary links), `docs/VISION.md` (Trip Radar pay-to-rank caution, profile-completeness-by-product-moment argument), `docs/tasks/TASK_10_discover_connect_backend.md`, `docs/tasks/TASK_11_discover_connect_frontend.md`, `docs/DECISIONS.md` (2026-09-17 rule-10 amendment entry), `docs/PILOT_PLAN.md`.
