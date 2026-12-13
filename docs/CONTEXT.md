@@ -1,9 +1,9 @@
-# Cue Radar — project snapshot (2026-12-05)
+# Fellow — project snapshot (2026-12-05)
 
 Self-contained snapshot for a research/planning session that cannot see the code. Unknowns are marked [VERIFY].
 
 ## Purpose
-Career operating system for contemporary dance, performance and experimental-sound artists (European, Mediterranean, East-Asian scenes): a curated hub of open calls, residencies, funding, events, curators and organisations, with fit scoring and a "Circuit" (trip radar) view. Product naming is inconsistent across files ("Cue Radar", "Fellow.", `package.json` name `fellow`) [VERIFY which is the public name].
+Career operating system for contemporary dance, performance and experimental-sound artists (European, Mediterranean, East-Asian scenes): a curated hub of open calls, residencies, funding, events, curators and organisations, with fit scoring and a "Circuit" (trip radar) view. The public name is "Fellow." (formerly "Cue Radar"); the live domain is still `cue-radar.vercel.app`.
 
 ## Current state
 - Next.js 15 (App Router, React 19), Tailwind v4, TypeScript, Zod. Supabase Postgres + Auth (Google, Apple, email/password). English-only UI, mobile-first (~390px).

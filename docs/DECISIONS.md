@@ -1131,3 +1131,6 @@ single authoritative build.
 ## Landing and nav copy v3 (2026-10-20, owner)
 - Lead line: removed "all the time". "What's on" pillar line rewritten without jams and parties: "Concerts, exhibitions, workshops and masterclasses, happening around you this week."
 - Bottom nav label "Explore" is now "Around" (also the "← Explore" back link on city pages). "Discover" is unchanged.
+
+## Rename Cue Radar -> Fellow (repo, README, docs) (2026-12-13)
+- Renamed in README, current docs, agent files, local dev config and the CI placeholder email. History files and the live URL `cue-radar.vercel.app` are unchanged; calendar event UIDs in `lib/ics.ts` are kept so earlier imports do not duplicate.

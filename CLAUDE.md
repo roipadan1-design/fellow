@@ -13,7 +13,7 @@ Every list of open items must be split into two headed groups: "I can do this" (
 
 
 ## Location & workflow (updated 2026-12-05)
-- This project lives in `C:\Users\ROI\Desktop\Roi Main Folder\CODE PROJECTS\ACTIVE\cue-radar`. Older paths (Desktop\..., coding\...) are obsolete.
+- This project lives in `C:\Users\ROI\Desktop\Roi Main Folder\CODE PROJECTS\ACTIVE\fellow`. Older paths (Desktop\..., coding\...) are obsolete.
 - Rules: `CODE PROJECTS\WORKFLOW.md`. This repo is the source of truth; the Claude chat project is for research only.
 - Keep `docs/CONTEXT.md` current (snapshot for the chat project). Specs from chat arrive in `docs/specs/`.
 - End every session with commit + push.
