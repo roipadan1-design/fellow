@@ -43,3 +43,7 @@ owner approves a design. AGENTS.md hard rules still apply.
 1. Owner approves the go/no-go thresholds in the interview guide.
 2. 12 conversations in Tel Aviv.
 3. Summary, then a design document for owner approval.
+
+## Starting assets (live database, checked 2026-12-13)
+401 sources (27 in Tel Aviv), 21 opportunities, 3 upcoming events, 1 profile.
+Only Kyoto and Tokyo are active markets, so the live site shows no Tel Aviv content.
