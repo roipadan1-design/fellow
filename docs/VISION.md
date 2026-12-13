@@ -1,3 +1,5 @@
+> **Superseded 2026-12-13.** Fellow is pivoting; read `docs/PIVOT.md` first. This file is kept as history.
+
 # Fellow. — Product Vision
 
 Written 2026-09-16, by the research pass documented in `docs/RESEARCH_market_scan.md`. This file describes what Fellow. is *for* and where each of its three pillars is going, grounded in the competitive gap analysis and in the architecture already committed in `docs/HANDOFF_V3.md` and `docs/ROADMAP.md`. Where this document proposes something not yet in HANDOFF_V3 or the roadmap, it says so explicitly — nothing here overrides the existing data model or task ledger; it explains the destination those tasks are heading toward.

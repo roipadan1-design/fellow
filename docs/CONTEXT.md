@@ -2,6 +2,9 @@
 
 Self-contained snapshot for a research/planning session that cannot see the code. Unknowns are marked [VERIFY].
 
+## Pivot (2026-12-13)
+Read `docs/PIVOT.md` first. It overrides the purpose and plans below where they differ.
+
 ## Purpose
 Career operating system for contemporary dance, performance and experimental-sound artists (European, Mediterranean, East-Asian scenes): a curated hub of open calls, residencies, funding, events, curators and organisations, with fit scoring and a "Circuit" (trip radar) view. The public name is "Fellow." (formerly "Cue Radar"); the live domain is still `cue-radar.vercel.app`.
 

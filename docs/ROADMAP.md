@@ -1,6 +1,8 @@
+> **Superseded 2026-12-13.** Fellow is pivoting; read `docs/PIVOT.md` first. This file is kept as history.
+
 # Fellow. — Roadmap and task ledger
 
-Reconstructed 2026-09-15 from `docs/HANDOFF_V3.md`, `docs/CUE_RADAR_Product_Plan_v2.md`, `docs/tasks/TASK_01_*.md`, the Task 02 spec, and PR #3 / PR #6. Sections marked **(recorded)** are taken from documents in the repo or from the Task 02 spec. Sections marked **(reconstructed)** are best-effort drafts of material that was planned but never committed; the owner should review them before they become task files.
+Reconstructed 2026-09-15 from `docs/HANDOFF_V3.md`, `docs/archive/PRODUCT_PLAN_v2.md`, `docs/tasks/TASK_01_*.md`, the Task 02 spec, and PR #3 / PR #6. Sections marked **(recorded)** are taken from documents in the repo or from the Task 02 spec. Sections marked **(reconstructed)** are best-effort drafts of material that was planned but never committed; the owner should review them before they become task files.
 
 This file is the single index of where the project is going. If a task file and this file disagree, the task file wins for that task; update this file in the same PR.
 
@@ -11,7 +13,7 @@ This file is the single index of where the project is going. If a task file and 
 | Question | File |
 |---|---|
 | What is the product, the architecture, the data model, the "never" list | `docs/HANDOFF_V3.md` |
-| Product vision, feature specs beyond v1, phases P1–P7, open questions | `docs/CUE_RADAR_Product_Plan_v2.md` (Hebrew) |
+| Product vision, feature specs beyond v1, phases P1–P7, open questions | `docs/archive/PRODUCT_PLAN_v2.md` (Hebrew) |
 | Rules every coding agent must follow | `AGENTS.md` |
 | The exact scope of each task | `docs/tasks/TASK_NN_*.md` |
 | Judgment calls made by agents | `docs/DECISIONS.md` |

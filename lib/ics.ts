@@ -55,7 +55,7 @@ export function buildIcsCalendar(event: IcsEventInput): string {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${event.uid}@cueradar.org`,
+    `UID:${event.uid}@fellow`,
     `DTSTAMP:${nowStamp}`,
   ]
 

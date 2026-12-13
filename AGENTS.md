@@ -2,7 +2,7 @@
 
 **The product is called Fellow.** "Cue Radar" is a retired name: never use it in new code, text or docs. It survives only in history files and in the live domain `cue-radar.vercel.app`, until the domain is moved.
 
-Read `docs/HANDOFF_V3.md` before starting any task. It is the product and architecture spec.
+Read `docs/PIVOT.md` first (current direction), then `docs/HANDOFF_V3.md` (architecture and data model).
 Then read the task you were assigned in `docs/tasks/`. Do only what the task says. Nothing more.
 
 ## Hard rules (a PR that breaks any of these will be closed without review)
