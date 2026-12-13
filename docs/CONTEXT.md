@@ -2,6 +2,9 @@
 
 Self-contained snapshot for a research/planning session that cannot see the code. Unknowns are marked [VERIFY].
 
+## Rename status (2026-12-13)
+Repo renamed to `roipadan1-design/fellow`, PR #32 merged. Open items: `docs/OWNER_TASKS.md`, last section.
+
 ## Pivot (2026-12-13)
 Read `docs/PIVOT.md` first. It overrides the purpose and plans below where they differ.
 
