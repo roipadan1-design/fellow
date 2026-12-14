@@ -330,11 +330,9 @@ Done: GitHub repo is `roipadan1-design/fellow` (PR #32 merged), README/docs/agen
 
 ## Phase 0 - only Roi (Task 24, 2026-12-14)
 
-Before merging the Phase 0 PR:
-1. Apply `supabase/migrations/0015_sync_runs.sql` (or tell Claude to). Until then `/api/health`
-   returns 500 and the sync run ends with an error after writing the data.
-2. Confirm that migrations 0006, 0008, 0012 and 0014 are applied live. Pages now show an error,
-   not an empty list, when a table or column is missing.
+Database (nothing left to do before merging):
+1. ~~Apply `supabase/migrations/0015_sync_runs.sql`~~ Done 2026-12-14 by Claude, at the owner's request.
+2. ~~Confirm 0006, 0008, 0012 and 0014 are live~~ Checked read-only 2026-12-14: all their columns exist.
 
 Secrets and settings:
 3. GitHub secrets for `data_sync.yml` (best after the merge: `main` still has the old script):

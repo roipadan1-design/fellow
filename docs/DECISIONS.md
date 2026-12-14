@@ -1154,6 +1154,7 @@ Judgment calls:
 - **The service-account path no longer numericises cells**, which would have rejected a fee of 0
   and dropped the leading zero of phone numbers.
 - **`sync_runs` (migration 0015) is new schema.** `/api/health` cannot report the last successful
-  sync without storing it somewhere. Additive, written only by the script, not applied yet.
+  sync without storing it somewhere. Additive, written only by the script. Applied live 2026-12-14
+  with the owner's approval.
 - **"Report a problem" needed no code change:** the footer already reads
   `NEXT_PUBLIC_FEEDBACK_EMAIL`, throws without it, and `.env.example` has a placeholder.

@@ -36,7 +36,7 @@ Google Sheet (master, "Fellow_Master_Database_v2")
 - `npm run lint` clean (checked 2026-12-05). Python sync validator tests: 12 passed (`python -m pytest scripts`).
 
 ## Half-built / open
-- Sheet -> DB sync workflow: secrets are empty, so the scheduled run fails. Contact columns (0014) and the v2 tabs are handled on the Task 24 branch; migration 0015 (`sync_runs`) is not applied.
+- Sheet -> DB sync workflow: secrets are empty, so the scheduled run fails. Contact columns (0014) and the v2 tabs are handled on the Task 24 branch; migration 0015 (`sync_runs`) is applied live.
 - Trip Radar/Circuit event sources only partly loaded; email/phone contact data not yet delivered by research.
 - Landing/nav copy: "Explore the city" wording still pending owner decision; 404 and Hub still use old wording.
 - Phases P3-P7 of the product plan (pipeline, peer calls, intros, weekly digest; task numbers 15-18 reserved) not started.
