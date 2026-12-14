@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer'
 import { BRAND } from '@/lib/brand'
 import { createClient } from '@/lib/supabase/server'
 import './globals.css'
+import { must } from '@/lib/supabase/must'
 
 // 500/600 carry the new heading scale (see app/globals.css). 800 is kept only for
 // the wordmark lockup; nothing else on the site is that heavy any more.
@@ -49,11 +50,10 @@ export default async function RootLayout({
   let avatarUrl: string | null = null
   let fullName: string | null = null
   if (user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('avatar_url, full_name')
-      .eq('id', user.id)
-      .maybeSingle()
+    const { data: profile } = must(
+      await supabase.from('profiles').select('avatar_url, full_name').eq('id', user.id).maybeSingle(),
+      'profiles',
+    )
     avatarUrl = profile?.avatar_url ?? null
     fullName = profile?.full_name ?? null
   }

@@ -38,6 +38,7 @@ export default function FollowButton({
         )
       if (error) {
         setIsFollowing(false)
+        window.alert(`Could not follow: ${error.message}`)
       }
     } else {
       const { error } = await supabase
@@ -47,6 +48,7 @@ export default function FollowButton({
         .eq('followee_id', profileId)
       if (error) {
         setIsFollowing(true)
+        window.alert(`Could not unfollow: ${error.message}`)
       }
     }
     setLoading(false)

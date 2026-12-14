@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import type { HubFeedRow } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
@@ -43,11 +44,14 @@ export default async function OpportunityOGImage({ params }: PageProps) {
   const { slug } = await params
 
   const supabase = await createClient()
-  const { data: opp } = await supabase
-    .from('hub_feed')
-    .select('title, source_name, city_name, deadline, is_rolling, type, funding_min, funding_max, currency')
-    .eq('slug', slug)
-    .maybeSingle()
+  const { data: opp } = must(
+    await supabase
+      .from('hub_feed')
+      .select('title, source_name, city_name, deadline, is_rolling, type, funding_min, funding_max, currency')
+      .eq('slug', slug)
+      .maybeSingle(),
+    'hub_feed',
+  )
 
   const row = opp as HubFeedRow | null
 

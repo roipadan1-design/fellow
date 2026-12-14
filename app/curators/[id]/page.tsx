@@ -8,6 +8,7 @@ import EntityTabs from '@/components/profile/EntityTabs'
 import EntitySection, { Paragraphs, ContactBlock, hasContactRoutes } from '@/components/profile/EntitySection'
 import { vocabLabel, placeLine } from '@/lib/labels'
 import type { Curator, Source, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -22,12 +23,15 @@ export default async function CuratorPage({ params }: PageProps) {
   const { id } = await params
   const supabase = await createClient()
 
-  const { data } = await supabase
-    .from('curators')
-    .select('*, markets(display_name, country)')
-    .eq('curator_id', id)
-    .eq('status', 'active')
-    .maybeSingle()
+  const { data } = must(
+    await supabase
+      .from('curators')
+      .select('*, markets(display_name, country)')
+      .eq('curator_id', id)
+      .eq('status', 'active')
+      .maybeSingle(),
+    'curators',
+  )
 
   if (!data) notFound()
 
@@ -41,9 +45,9 @@ export default async function CuratorPage({ params }: PageProps) {
     .join(' · ')
 
   const [{ data: vocabData }, { data: orgData }] = await Promise.all([
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
     curator.affiliations?.length
-      ? supabase.from('sources').select('source_id, name, source_type, website_url, instagram_url, calendar_url, contact_email, contact_form_url, phone_public, other_links').in('source_id', curator.affiliations)
+      ? supabase.from('sources').select('source_id, name, source_type, website_url, instagram_url, calendar_url, contact_email, contact_form_url, phone_public, other_links').in('source_id', curator.affiliations).then((r) => must(r, 'sources'))
       : Promise.resolve({ data: [] }),
   ])
   const vocab = (vocabData || []) as VocabEntry[]

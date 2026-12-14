@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import EmptyState from '@/components/hub/EmptyState'
 import { formatFunding, formatDeadline } from '@/components/hub/OpportunityRow'
 import { createClient } from '@/lib/supabase/client'
@@ -27,7 +26,6 @@ export default function SavedPipelineView({
   activeStatus,
   userId,
 }: SavedPipelineViewProps) {
-  const router = useRouter()
   const [rows, setRows] = useState<SavedRow[]>(initialRows)
 
   const counts: Record<string, number> = {}
@@ -47,6 +45,7 @@ export default function SavedPipelineView({
   const filteredRows = rows.filter((r) => r.pipeline_status === activeStatus)
 
   const handleStatusChange = async (oppId: string, newStatus: PipelineStatus) => {
+    const previousRows = rows
     setRows((prev) =>
       prev.map((r) => (r.opp_id === oppId ? { ...r, pipeline_status: newStatus } : r))
     )
@@ -59,11 +58,13 @@ export default function SavedPipelineView({
       .eq('opp_id', oppId)
 
     if (error) {
-      router.refresh()
+      setRows(previousRows)
+      window.alert(`Could not update the status: ${error.message}`)
     }
   }
 
   const handleUnsave = async (oppId: string) => {
+    const previousRows = rows
     setRows((prev) => prev.filter((r) => r.opp_id !== oppId))
 
     const supabase = createClient()
@@ -74,7 +75,8 @@ export default function SavedPipelineView({
       .eq('opp_id', oppId)
 
     if (error) {
-      router.refresh()
+      setRows(previousRows)
+      window.alert(`Could not remove this call: ${error.message}`)
     }
   }
 

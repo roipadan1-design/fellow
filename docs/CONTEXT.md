@@ -8,6 +8,8 @@ Repo renamed to `roipadan1-design/fellow`, PR #32 merged. Open items: `docs/OWNE
 ## Pivot (2026-12-13)
 Read `docs/PIVOT.md` first. It overrides the purpose and plans below where they differ.
 
+2026-12-14: structure C ("what's on in the city", Tel Aviv) approved; spec in `docs/specs/SPEC_C_whats_on.md`. Phase 0 is Task 24 on branch `task/24-tlv-alive` (not merged).
+
 ## Purpose
 Career operating system for contemporary dance, performance and experimental-sound artists (European, Mediterranean, East-Asian scenes): a curated hub of open calls, residencies, funding, events, curators and organisations, with fit scoring and a "Circuit" (trip radar) view. The public name is "Fellow." (formerly "Cue Radar"); the live domain is still `cue-radar.vercel.app`.
 
@@ -34,7 +36,7 @@ Google Sheet (master, "Fellow_Master_Database_v2")
 - `npm run lint` clean (checked 2026-12-05). Python sync validator tests: 12 passed (`python -m pytest scripts`).
 
 ## Half-built / open
-- Sheet -> DB sync workflow: secrets are empty, so the scheduled run fails; the sync script was not taught the new contact columns (0014).
+- Sheet -> DB sync workflow: secrets are empty, so the scheduled run fails. Contact columns (0014) and the v2 tabs are handled on the Task 24 branch; migration 0015 (`sync_runs`) is not applied.
 - Trip Radar/Circuit event sources only partly loaded; email/phone contact data not yet delivered by research.
 - Landing/nav copy: "Explore the city" wording still pending owner decision; 404 and Hub still use old wording.
 - Phases P3-P7 of the product plan (pipeline, peer calls, intros, weekly digest; task numbers 15-18 reserved) not started.

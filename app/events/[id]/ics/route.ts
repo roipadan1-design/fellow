@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { buildIcsCalendar, icsResponse } from '@/lib/ics'
+import { must } from '@/lib/supabase/must'
 
 interface RouteProps {
   params: Promise<{ id: string }>
@@ -12,11 +13,10 @@ export async function GET(request: Request, props: RouteProps) {
 
   const supabase = await createClient()
 
-  const { data: event } = await supabase
-    .from('events')
-    .select('*')
-    .eq('event_id', id)
-    .maybeSingle()
+  const { data: event } = must(
+    await supabase.from('events').select('*').eq('event_id', id).maybeSingle(),
+    'events',
+  )
 
   if (!event || !event.date) {
     return new NextResponse('Event not found', { status: 404 })

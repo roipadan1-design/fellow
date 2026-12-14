@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import type { Market } from '@/lib/types'
 import CircuitForm from './CircuitForm'
+import { must } from '@/lib/supabase/must'
 
 export default async function CircuitPage() {
   const supabase = await createClient()
@@ -16,13 +17,15 @@ export default async function CircuitPage() {
       .from('markets')
       .select('*')
       .eq('is_active', true)
-      .order('display_name', { ascending: true }),
+      .order('display_name', { ascending: true })
+      .then((r) => must(r, 'markets')),
     user
       ? supabase
           .from('profiles')
           .select('current_city, current_city_from, current_city_until')
           .eq('id', user.id)
           .maybeSingle()
+          .then((r) => must(r, 'profiles'))
       : Promise.resolve({ data: null }),
   ])
 

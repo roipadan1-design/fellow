@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveMarketSlugs, isInPilotScope } from '@/lib/markets'
 import OpportunityDetailView from '@/components/hub/OpportunityDetailView'
 import type { HubFeedRow, Profile, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -20,21 +21,23 @@ export default async function OpportunityDetailPage({ params }: PageProps) {
   // "no European city anywhere on the site" the owner asked for. See lib/markets.ts.
   const activeSlugs = await getActiveMarketSlugs(supabase)
 
-  const { data: opp } = await supabase
-    .from('hub_feed')
-    .select('*')
-    .eq('slug', slug)
-    .maybeSingle()
+  const { data: opp } = must(
+    await supabase.from('hub_feed').select('*').eq('slug', slug).maybeSingle(),
+    'hub_feed',
+  )
 
   let finalOpp: HubFeedRow | null = opp as HubFeedRow | null
 
   if (!finalOpp) {
     // Fallback lookup from opportunities joined with sources and markets
-    const { data: rawOpp } = await supabase
-      .from('opportunities')
-      .select('*, sources(name), markets(display_name, region)')
-      .eq('slug', slug)
-      .maybeSingle()
+    const { data: rawOpp } = must(
+      await supabase
+        .from('opportunities')
+        .select('*, sources(name), markets(display_name, region)')
+        .eq('slug', slug)
+        .maybeSingle(),
+      'opportunities',
+    )
 
     if (!rawOpp) {
       notFound()
@@ -60,10 +63,10 @@ export default async function OpportunityDetailPage({ params }: PageProps) {
   }
 
   // Fetch vocab
-  const { data: vocabData } = await supabase
-    .from('vocab')
-    .select('*')
-    .order('sort_order', { ascending: true })
+  const { data: vocabData } = must(
+    await supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
+    'vocab',
+  )
 
   // Check auth user and saved state
   const {
@@ -80,8 +83,9 @@ export default async function OpportunityDetailPage({ params }: PageProps) {
         .select('opp_id')
         .eq('user_id', user.id)
         .eq('opp_id', finalOpp.opp_id)
-        .maybeSingle(),
-      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+        .maybeSingle()
+        .then((r) => must(r, 'user_saved_opportunities')),
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle().then((r) => must(r, 'profiles')),
     ])
 
     isSaved = !!savedResult.data

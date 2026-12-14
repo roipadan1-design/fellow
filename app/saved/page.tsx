@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import SavedPipelineView from '@/components/saved/SavedPipelineView'
 import ProfileAreaTabs from '@/components/profile/ProfileAreaTabs'
 import type { SavedRow, HubFeedRow } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface SavedPageProps {
   searchParams?: Promise<{ status?: string }>
@@ -23,11 +24,14 @@ export default async function SavedPage(props: SavedPageProps) {
   }
 
   // Fetch user saved opportunities
-  const { data: userSaved } = await supabase
-    .from('user_saved_opportunities')
-    .select('*, opportunities(*, sources(name), markets(display_name))')
-    .eq('user_id', user.id)
-    .order('saved_at', { ascending: false })
+  const { data: userSaved } = must(
+    await supabase
+      .from('user_saved_opportunities')
+      .select('*, opportunities(*, sources(name), markets(display_name))')
+      .eq('user_id', user.id)
+      .order('saved_at', { ascending: false }),
+    'user_saved_opportunities',
+  )
 
   const savedRows: SavedRow[] = (userSaved || []).map((item) => {
     const opp = item.opportunities as unknown as {

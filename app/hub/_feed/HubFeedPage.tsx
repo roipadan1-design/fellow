@@ -4,6 +4,7 @@ import FilterBar from '@/components/hub/FilterBar'
 import HubFeedView from '@/components/hub/HubFeedView'
 import { effortLevel } from '@/lib/effort'
 import type { HubFeedRow, Market, Profile, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface HubPageProps {
   searchParams?: Promise<{
@@ -55,11 +56,14 @@ export default async function HubPage(props: HubPageProps) {
   // against them — see docs/DECISIONS.md Task 21 for why. This also fetches
   // markets before the feed query, which is why it isn't in the Promise.all
   // batch below.
-  const { data: marketsData } = await supabase
-    .from('markets')
-    .select('*')
-    .eq('is_active', true)
-    .order('display_name', { ascending: true })
+  const { data: marketsData } = must(
+    await supabase
+      .from('markets')
+      .select('*')
+      .eq('is_active', true)
+      .order('display_name', { ascending: true }),
+    'markets',
+  )
   const markets = (marketsData || []) as Market[]
   const activeSlugs = markets.map((m) => m.slug)
 
@@ -115,7 +119,9 @@ export default async function HubPage(props: HubPageProps) {
   }
 
   if (q) {
-    feedQuery = feedQuery.or(`title.ilike.%${q}%,source_name.ilike.%${q}%,city_name.ilike.%${q}%`)
+    // Commas and parentheses would break PostgREST's or() syntax, so they become spaces.
+    const e = q.replace(/[,()]/g, ' ').replace(/[%_]/g, '\\$&')
+    feedQuery = feedQuery.or(`title.ilike.%${e}%,source_name.ilike.%${e}%,city_name.ilike.%${e}%`)
   }
 
   const [
@@ -123,20 +129,16 @@ export default async function HubPage(props: HubPageProps) {
       data: { user },
     },
     { data: vocabData },
-    { data: rowsData, error },
+    { data: rowsData },
   ] = await Promise.all([
     supabase.auth.getUser(),
     // Rule 4: dynamic, no hardcoding — vocab comes from the database
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
-    feedQuery,
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
+    feedQuery.then((r) => must(r, 'hub_feed')),
   ])
 
   const isGuest = !user
   const vocab = (vocabData || []) as VocabEntry[]
-
-  if (error) {
-    console.error('Error querying hub_feed:', error.message)
-  }
 
   let rows = (rowsData || []) as HubFeedRow[]
 
@@ -153,8 +155,8 @@ export default async function HubPage(props: HubPageProps) {
   let savedOppIds: Set<string> | undefined
   if (user) {
     const [{ data: profileData }, { data: savedData }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-      supabase.from('user_saved_opportunities').select('opp_id').eq('user_id', user.id),
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle().then((r) => must(r, 'profiles')),
+      supabase.from('user_saved_opportunities').select('opp_id').eq('user_id', user.id).then((r) => must(r, 'user_saved_opportunities')),
     ])
     profile = profileData as Profile | null
     savedOppIds = new Set((savedData || []).map((r) => r.opp_id as string))

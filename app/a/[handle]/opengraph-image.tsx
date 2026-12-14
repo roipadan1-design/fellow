@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
 import type { Profile } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
@@ -33,11 +34,14 @@ export default async function ProfileOGImage({ params }: PageProps) {
   const { handle } = await params
 
   const supabase = await createClient()
-  const { data: profileData } = await supabase
-    .from('profiles')
-    .select('full_name, role_label, disciplines, locations, is_public')
-    .eq('handle', handle)
-    .maybeSingle()
+  const { data: profileData } = must(
+    await supabase
+      .from('profiles')
+      .select('full_name, role_label, disciplines, locations, is_public')
+      .eq('handle', handle)
+      .maybeSingle(),
+    'profiles',
+  )
 
   const profile = profileData as Pick<
     Profile,

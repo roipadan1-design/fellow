@@ -44,6 +44,7 @@ export default function SaveOpportunityButton({
         )
       if (error) {
         setIsSaved(false)
+        window.alert(`Could not save this call: ${error.message}`)
       }
     } else {
       const { error } = await supabase
@@ -53,6 +54,7 @@ export default function SaveOpportunityButton({
         .eq('opp_id', oppId)
       if (error) {
         setIsSaved(true)
+        window.alert(`Could not remove this call: ${error.message}`)
       }
     }
     setLoading(false)

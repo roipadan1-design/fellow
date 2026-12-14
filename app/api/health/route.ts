@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
+// Read-only. `last_sync` is null only when no sync has ever succeeded; a failed
+// read is reported as an error, never as null (rule 2).
 export async function GET() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -26,8 +28,26 @@ export async function GET() {
       )
     }
 
+    const { data: lastRun, error: syncError } = await supabase
+      .from('sync_runs')
+      .select('finished_at')
+      .order('finished_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (syncError) {
+      return NextResponse.json(
+        {
+          supabase: 'ok',
+          session: Boolean(session),
+          error: `Could not read the last sync time: ${syncError.message}`,
+        },
+        { status: 500 }
+      )
+    }
+
     return NextResponse.json(
-      { supabase: 'ok', session: Boolean(session) },
+      { supabase: 'ok', session: Boolean(session), last_sync: lastRun?.finished_at ?? null },
       { status: 200 }
     )
   } catch (err: unknown) {

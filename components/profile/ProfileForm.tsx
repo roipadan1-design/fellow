@@ -77,8 +77,12 @@ export default function ProfileForm({ initialProfile, userId, disciplineOptions 
       .select('*')
       .eq('is_active', true)
       .order('display_name', { ascending: true })
-      .then(({ data }) => {
-        if (data) setCities(data as Market[])
+      .then(({ data, error }) => {
+        if (error) {
+          setFormError(`Could not load the city list: ${error.message}`)
+          return
+        }
+        setCities(data as Market[])
       })
   }, [])
 
@@ -87,13 +91,18 @@ export default function ProfileForm({ initialProfile, userId, disciplineOptions 
       const supabase = createClient()
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (user) {
-          setActiveUserId(user.id)
           supabase
             .from('profiles')
             .select('*')
             .eq('id', user.id)
             .maybeSingle()
-            .then(({ data }) => {
+            .then(({ data, error }) => {
+              // Saving stays disabled on failure, so blank fields cannot overwrite the profile.
+              if (error) {
+                setFormError(`Could not load your profile: ${error.message}`)
+                return
+              }
+              setActiveUserId(user.id)
               if (data) {
                 const p = data as Profile
                 setFormData({

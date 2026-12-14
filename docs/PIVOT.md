@@ -47,3 +47,11 @@ owner approves a design. AGENTS.md hard rules still apply.
 ## Starting assets (live database, checked 2026-12-13)
 401 sources (27 in Tel Aviv), 21 opportunities, 3 upcoming events, 1 profile.
 Only Kyoto and Tokyo are active markets, so the live site shows no Tel Aviv content.
+
+## Approval (owner, 2026-12-14)
+The freeze under "What is frozen" is lifted **for this scope only** (`docs/specs/SPEC_C_whats_on.md`):
+- Structure C, "what's on in the city": This week (`/`), People (`/people`), Me (`/me`).
+- Phase 1 (week board and credits) is built on a preview branch. No merge to the live site until
+  after the 5 conversations.
+- The 7 spec decisions are approved as recommended.
+Opportunities returns as a fourth tab in Phase 2. Everything else stays frozen.

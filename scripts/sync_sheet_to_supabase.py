@@ -10,6 +10,7 @@ import os
 import io
 import csv
 import json
+import re
 import argparse
 import urllib.request
 import urllib.error
@@ -63,6 +64,19 @@ TASK22_EVENT_COLUMNS = {
 ALLOWED_COLUMNS["sources"] |= TASK22_SOURCE_COLUMNS
 ALLOWED_COLUMNS["events"] |= TASK22_EVENT_COLUMNS
 
+# Contact routes (migration 0014). Sparse like the Task 22 columns: a blank cell
+# must not erase a route that is already in the database.
+SOURCE_CONTACT_COLUMNS = {
+    "contact_email", "email_type", "contact_form_url", "phone_public", "other_links"
+}
+CURATOR_CONTACT_COLUMNS = {
+    "contact_email", "email_type", "contact_form_url", "portfolio_url", "other_links"
+}
+ALLOWED_COLUMNS["sources"] |= SOURCE_CONTACT_COLUMNS
+ALLOWED_COLUMNS["curators"] |= CURATOR_CONTACT_COLUMNS
+# Same list as the check constraint in 0014.
+VALID_EMAIL_TYPES = {"organisation_role", "personal_published"}
+
 # Task 21 (Israel-only pilot): `markets.is_active` is a pilot-scope flag owned
 # by this script (supabase/migrations/0009_market_scope.sql adds the column
 # and sets the initial Israel-only values, but from here on the sync script is
@@ -86,17 +100,42 @@ ALLOWED_COLUMNS["events"] |= TASK22_EVENT_COLUMNS
 # run even when the Sheet never mentions it.
 SPARSE_OPTIONAL_COLUMNS = {
     "markets": {"is_active"},
-    "sources": TASK22_SOURCE_COLUMNS,
+    "sources": TASK22_SOURCE_COLUMNS | SOURCE_CONTACT_COLUMNS,
     "events": TASK22_EVENT_COLUMNS,
+    "curators": CURATOR_CONTACT_COLUMNS,
 }
 
+# Gids of Fellow_Master_Database_v2, used only by the public-CSV path (the service
+# account path opens tabs by name). Only these tabs are ever read: "vocab" is
+# migration-seeded (see main), and "events_tlv_staging" must never be synced.
 TAB_GIDS = {
-    "markets": "332317369",
-    "vocab": "173468937",
-    "sources": "1809625646",
-    "opportunities": "215945914",
-    "events": "1611726197"
+    "markets": "1327019297",
+    "sources": "1476423131",
+    "events": "1413311443",
+    "curators": "1213086257",
+    "opportunities": "983936713",
 }
+SYNC_TABS = ["markets", "sources", "opportunities", "events", "curators"]
+
+def normalise_header(name: str) -> str:
+    """The v2 sheet annotates some headers, e.g. "affiliations (source_ids)"."""
+    return re.sub(r"\s*\([^)]*\)\s*$", "", name).strip()
+
+def normalise_records(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [{normalise_header(k): v for k, v in r.items() if k} for r in records]
+
+def split_list(value: str) -> List[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+def contact_errors(tab_name: str, idx: int, row: Dict[str, Any]) -> List[str]:
+    """Parse the contact-route cells of one sources/curators row in place."""
+    links = row.get("other_links")
+    if isinstance(links, str) and links.strip():
+        row["other_links"] = split_list(links)
+    email_type = str(row.get("email_type") or "").strip()
+    if email_type and email_type not in VALID_EMAIL_TYPES:
+        return [f"Row {idx} in {tab_name} invalid email_type '{email_type}'"]
+    return []
 
 def validate_rows(tab_name: str, rows: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[str]]:
     valid_rows = []
@@ -157,6 +196,10 @@ def validate_rows(tab_name: str, rows: List[Dict[str, Any]]) -> Tuple[List[Dict[
             tags = row.get("scene_tags")
             if isinstance(tags, str) and tags.strip():
                 row["scene_tags"] = [t.strip() for t in tags.split(",") if t.strip()]
+            row_errors = contact_errors(tab_name, idx, row)
+            if row_errors:
+                errors.extend(row_errors)
+                continue
             valid_rows.append(row)
 
         elif tab_name == "curators":
@@ -173,6 +216,10 @@ def validate_rows(tab_name: str, rows: List[Dict[str, Any]]) -> Tuple[List[Dict[
                 row["role_label"] = "Curator"
             if not row.get("status"):
                 row["status"] = "active"
+            row_errors = contact_errors(tab_name, idx, row)
+            if row_errors:
+                errors.extend(row_errors)
+                continue
             valid_rows.append(row)
 
         elif tab_name == "opportunities":
@@ -232,22 +279,47 @@ def validate_rows(tab_name: str, rows: List[Dict[str, Any]]) -> Tuple[List[Dict[
     return valid_rows, errors
 
 def fetch_tab_records(sheet_id: str, tab_name: str, service_acc_json: str = None) -> List[Dict[str, Any]]:
+    """Read one tab. Raises when the tab is unknown, missing or unreadable."""
     if service_acc_json:
         import gspread
         creds_dict = json.loads(service_acc_json)
         gc = gspread.service_account_from_dict(creds_dict)
         sh = gc.open_by_key(sheet_id)
         worksheet = sh.worksheet(tab_name)
-        return worksheet.get_all_records()
+        # Keep every cell as text, like the CSV path: numericising would turn a
+        # fee of 0 into "missing" and drop the leading zero of a phone number.
+        records = worksheet.get_all_records(numericise_ignore=["all"])
     else:
         gid = TAB_GIDS.get(tab_name)
         if not gid:
-            return []
+            raise ValueError(f"No gid configured for tab '{tab_name}'")
         url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}"
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         csv_text = urllib.request.urlopen(req).read().decode('utf-8')
-        reader = csv.DictReader(io.StringIO(csv_text))
-        return list(reader)
+        records = list(csv.DictReader(io.StringIO(csv_text)))
+    return normalise_records(records)
+
+def load_tabs(sheet_id: str, service_acc_json: str = None) -> Dict[str, List[Dict[str, Any]]]:
+    """Fetch and validate every tab before anything is written, so a bad tab
+    cannot leave a half-synced database."""
+    tabs = {}
+    for tab_name in SYNC_TABS:
+        try:
+            records = fetch_tab_records(sheet_id, tab_name, service_acc_json)
+        except Exception as e:
+            print(f"Cannot read tab '{tab_name}': {type(e).__name__}: {e}")
+            sys.exit(1)
+
+        valid_rows, errors = validate_rows(tab_name, records)
+        if errors:
+            print(f"Validation errors in {tab_name}:")
+            for err in errors[:5]:
+                print(f"  - {err}")
+            sys.exit(1)
+
+        tabs[tab_name] = filter_columns(tab_name, filter_demo_rows(valid_rows))
+        print(f"Tab {tab_name}: {len(tabs[tab_name])} valid non-demo rows.")
+    return tabs
 
 def filter_demo_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Skip rows where is_demo is True so sync never overwrites or alters demo seed rows."""
@@ -352,53 +424,35 @@ def main():
         print("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for live sync.")
         sys.exit(1)
 
-    # "vocab" is intentionally, permanently NOT in this list: the live
-    # Sheet's "vocab" worksheet (see TAB_GIDS) is a different artifact
-    # entirely -- a wide, one-column-per-category dropdown-reference sheet,
-    # not a category/value/label/sort_order mirror of this table (adding it
-    # as-is would fail validation on every row and, since a validation error
-    # calls sys.exit(1), abort this entire script run on every scheduled
-    # sync). Rather than reshape that tab (risking whatever else in the
-    # spreadsheet may depend on its current shape) or write a lossy transform
-    # for it, the vocab table is deliberately treated as engineer-owned and
-    # migration-seeded, not Sheet-synced -- see docs/DECISIONS.md, "Task 13
-    # follow-up #2 -- vocab-tab architecture decision" for the full options
-    # considered and the reasoning. New vocab values ship as a small additive
-    # migration (see supabase/migrations/0007_vocab_event_type_theatre_dance.sql
-    # for the pattern), not a Sheet edit.
-    # "curators" (Task 22) has no TAB_GIDS entry yet: it syncs with the service
-    # account (worksheet by name) and is skipped on the public-CSV path until the
-    # owner adds the tab and its gid.
-    tabs = ["markets", "sources", "opportunities", "events", "curators"]
-    for tab_name in tabs:
-        try:
-            records = fetch_tab_records(sheet_id, tab_name, service_acc_json)
-        except Exception as e:
-            print(f"Skipping tab {tab_name}: {e}")
-            continue
+    # "vocab" is intentionally, permanently NOT in SYNC_TABS: the live
+    # Sheet's "vocab" worksheet is a different artifact entirely -- a wide,
+    # one-column-per-category dropdown-reference sheet, not a
+    # category/value/label/sort_order mirror of this table. The vocab table is
+    # engineer-owned and migration-seeded -- see docs/DECISIONS.md, "Task 13
+    # follow-up #2 -- vocab-tab architecture decision". New vocab values ship as
+    # a small additive migration, not a Sheet edit.
+    tabs = load_tabs(sheet_id, service_acc_json)
 
-        valid_rows, errors = validate_rows(tab_name, records)
-        if errors:
-            print(f"Validation errors in {tab_name}:")
-            for err in errors[:5]:
-                print(f"  - {err}")
-            sys.exit(1)
-
-        non_demo_rows = filter_demo_rows(valid_rows)
-        cleaned_rows = filter_columns(tab_name, non_demo_rows)
-        print(f"Tab {tab_name}: {len(cleaned_rows)} valid non-demo rows.")
-
-        if not args.dry_run:
+    if not args.dry_run:
+        for tab_name, cleaned_rows in tabs.items():
             try:
                 # Split into key-homogeneous groups before posting -- see
-                # partition_by_keys' docstring. Required now that markets
-                # rows can have or lack the sparse `is_active` key row-by-row.
+                # partition_by_keys' docstring. Required because rows can have
+                # or lack a sparse column row-by-row.
                 for group in partition_by_keys(cleaned_rows):
                     post_upsert(supabase_url, supabase_key, tab_name, group)
                 print(f"Upserted {len(cleaned_rows)} rows into {tab_name}.")
             except Exception as e:
                 print(f"Error upserting {tab_name}: {e}")
                 sys.exit(1)
+
+        # /api/health reads this (migration 0015). Written only after every tab succeeded.
+        try:
+            counts = {name: len(rows) for name, rows in tabs.items()}
+            post_upsert(supabase_url, supabase_key, "sync_runs", [{"row_counts": counts}])
+        except Exception as e:
+            print(f"Data was synced, but recording it in sync_runs failed (is migration 0015 applied?): {e}")
+            sys.exit(1)
 
     print("Sync completed successfully.")
 

@@ -4,6 +4,7 @@ import SourcesFilterBar from '@/components/sources/SourcesFilterBar'
 import SourceCard from '@/components/sources/SourceCard'
 import EmptyState from '@/components/hub/EmptyState'
 import type { Market, Source, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface SourcesPageProps {
   searchParams?: Promise<{
@@ -49,7 +50,7 @@ export default async function SourcesPage(props: SourcesPageProps) {
   const [
     { data: marketsData },
     { data: vocabData },
-    { data: sourcesData, error },
+    { data: sourcesData },
     { count: allCount },
   ] = await Promise.all([
     // Rule 4: dynamic, no hardcoding — markets/vocab come from the database.
@@ -60,19 +61,17 @@ export default async function SourcesPage(props: SourcesPageProps) {
       .from('markets')
       .select('*')
       .eq('is_active', true)
-      .order('display_name', { ascending: true }),
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
-    sourcesQuery,
+      .order('display_name', { ascending: true })
+      .then((r) => must(r, 'markets')),
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
+    sourcesQuery.then((r) => must(r, 'sources')),
     supabase
       .from('sources')
       .select('source_id, markets!inner(is_active)', { count: 'exact', head: true })
       .eq('status', 'active')
-      .eq('markets.is_active', true),
+      .eq('markets.is_active', true)
+      .then((r) => must(r, 'sources count')),
   ])
-
-  if (error) {
-    console.error('Error querying sources:', error.message)
-  }
 
   const markets = (marketsData || []) as Market[]
   const vocab = (vocabData || []) as VocabEntry[]

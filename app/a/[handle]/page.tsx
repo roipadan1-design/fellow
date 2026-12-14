@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import PublicProfileView from '@/components/profile/PublicProfileView'
 import type { Profile } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface PageProps {
   params: Promise<{ handle: string }>
@@ -14,11 +15,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const supabase = await createClient()
 
   // Fetch profile by handle
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('handle', handle)
-    .maybeSingle()
+  const { data: profile } = must(
+    await supabase.from('profiles').select('*').eq('handle', handle).maybeSingle(),
+    'profiles',
+  )
 
   if (!profile) {
     notFound()
@@ -38,12 +38,15 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   let initialFollowing = false
   if (user && !isOwner) {
-    const { data: followRow } = await supabase
-      .from('follows')
-      .select('follower_id')
-      .eq('follower_id', user.id)
-      .eq('followee_id', profile.id)
-      .maybeSingle()
+    const { data: followRow } = must(
+      await supabase
+        .from('follows')
+        .select('follower_id')
+        .eq('follower_id', user.id)
+        .eq('followee_id', profile.id)
+        .maybeSingle(),
+      'follows',
+    )
     initialFollowing = !!followRow
   }
 
