@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import ProfileForm from '@/components/profile/ProfileForm'
 import ProfileAreaTabs from '@/components/profile/ProfileAreaTabs'
 import type { Profile, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface PageProps {
   searchParams: Promise<{ welcome?: string }>
@@ -20,9 +21,9 @@ export default async function ProfileEditPage({ searchParams }: PageProps) {
   }
 
   const [{ data: profile }, { data: vocabData }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle().then((r) => must(r, 'profiles')),
     // Rule 4: dynamic, no hardcoding — discipline options come from the database
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
   ])
 
   const vocab = (vocabData || []) as VocabEntry[]

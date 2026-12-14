@@ -327,3 +327,23 @@ Done: GitHub repo is `roipadan1-design/fellow` (PR #32 merged), README/docs/agen
 3. Choose a domain. Add it in Vercel, then in Supabase Auth (Site URL, Redirect URLs), then update `NEXT_PUBLIC_SITE_URL` and redeploy. Keep the old address working.
 4. Replace `NEXT_PUBLIC_FEEDBACK_EMAIL` in Vercel: the live footer still shows `feedback@cueradar.com`; ownership of that domain is unverified.
 5. Google Drive: rename the folder `CUE RADAR`.
+
+## Phase 0 - only Roi (Task 24, 2026-12-14)
+
+Database (nothing left to do before merging):
+1. ~~Apply `supabase/migrations/0015_sync_runs.sql`~~ Done 2026-12-14 by Claude, at the owner's request.
+2. ~~Confirm 0006, 0008, 0012 and 0014 are live~~ Checked read-only 2026-12-14: all their columns exist.
+
+Secrets and settings:
+3. GitHub secrets for `data_sync.yml` (best after the merge: `main` still has the old script):
+   - `GOOGLE_SHEETS_ID` = `1lIfynPsXzsnhfYMj6eWpahaXZAD_l5jS8O9IYftS-tk`
+   - `GOOGLE_SHEET_URL`
+   - `GOOGLE_SERVICE_ACCOUNT_JSON` (share the v2 sheet with the service account, Viewer)
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+4. Vercel, production: `NEXT_PUBLIC_SHOW_DEMO=false` and `NEXT_PUBLIC_FEEDBACK_EMAIL`, then redeploy.
+
+Only after the 5 conversations and your go-live decision:
+5. Master sheet, `markets` tab: Tel Aviv `is_active = TRUE`.
+6. Move the reviewed rows from `events_tlv_staging` into `events` (the staging tab already holds
+   this week's productions, checked 2026-12-14). The sync never reads the staging tab.

@@ -5,6 +5,7 @@ import Mark from '@/components/brand/Mark'
 import { BRAND } from '@/lib/brand'
 import { ArrowRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { must } from '@/lib/supabase/must'
 
 const PILLARS: { label: string; line: string; href: string; soon?: boolean }[] = [
   { label: "What's on", line: 'Concerts, exhibitions, workshops and masterclasses, happening around you this week.', href: '/circuit' },
@@ -21,11 +22,14 @@ export default async function LandingPage() {
 
   // Pilot scope lives in the database, not in code (AGENTS.md rule 4): only
   // markets.is_active markets are the pilot's current cities.
-  const { data: marketsData } = await supabase
-    .from('markets')
-    .select('slug, display_name')
-    .eq('is_active', true)
-    .order('display_name', { ascending: true })
+  const { data: marketsData } = must(
+    await supabase
+      .from('markets')
+      .select('slug, display_name')
+      .eq('is_active', true)
+      .order('display_name', { ascending: true }),
+    'markets',
+  )
   const markets = marketsData || []
 
   return (

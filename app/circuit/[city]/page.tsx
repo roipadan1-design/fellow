@@ -8,6 +8,7 @@ import EmptyState from '@/components/hub/EmptyState'
 import ListingFilterBar from '@/components/filters/ListingFilterBar'
 import { Suspense } from 'react'
 import type { HubFeedRow, EventRow as EventRowType, Profile, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface PageProps {
   params: Promise<{ city: string }>
@@ -69,12 +70,15 @@ export default async function CircuitCityPage(props: PageProps) {
   // Scoped to active markets (migration 0009): a city parked outside the pilot
   // must 404 rather than render an empty day-by-day page for a place we do not
   // cover. The flag is read from the database, never a country list in code.
-  const { data: market } = await supabase
-    .from('markets')
-    .select('*')
-    .eq('slug', citySlug)
-    .eq('is_active', true)
-    .maybeSingle()
+  const { data: market } = must(
+    await supabase
+      .from('markets')
+      .select('*')
+      .eq('slug', citySlug)
+      .eq('is_active', true)
+      .maybeSingle(),
+    'markets',
+  )
 
   if (!market) {
     notFound()
@@ -85,9 +89,9 @@ export default async function CircuitCityPage(props: PageProps) {
   } = await supabase.auth.getUser()
 
   const [{ data: vocabData }, profileResult] = await Promise.all([
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
     user
-      ? supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+      ? supabase.from('profiles').select('*').eq('id', user.id).maybeSingle().then((r) => must(r, 'profiles'))
       : Promise.resolve({ data: null }),
   ])
 
@@ -107,10 +111,7 @@ export default async function CircuitCityPage(props: PageProps) {
     oppQuery = oppQuery.or('is_demo.eq.false,is_demo.is.null')
   }
 
-  const { data: oppData, error: oppError } = await oppQuery
-  if (oppError) {
-    console.error('Error querying hub_feed for circuit:', oppError.message)
-  }
+  const { data: oppData } = must(await oppQuery, 'hub_feed')
   const closingOpportunities = (oppData || []) as HubFeedRow[]
 
   // Sections (b) and (c): events in this city and window. A multi-day run
@@ -139,10 +140,7 @@ export default async function CircuitCityPage(props: PageProps) {
     eventQuery = eventQuery.or('is_demo.eq.false,is_demo.is.null')
   }
 
-  const { data: eventData, error: eventError } = await eventQuery
-  if (eventError) {
-    console.error('Error querying events for circuit:', eventError.message)
-  }
+  const { data: eventData } = must(await eventQuery, 'events')
   const events = (eventData || []) as EventRowType[]
 
   const typeOptions = vocab

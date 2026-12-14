@@ -1,11 +1,21 @@
 import unittest
+from unittest import mock
+import contextlib
 import csv
+import io
 import os
+import scripts.sync_sheet_to_supabase as sync
 from scripts.sync_sheet_to_supabase import (
     validate_rows,
     filter_demo_rows,
     filter_columns,
     partition_by_keys,
+    fetch_tab_records,
+    load_tabs,
+    normalise_records,
+    SOURCE_CONTACT_COLUMNS,
+    SYNC_TABS,
+    TAB_GIDS,
 )
 
 class TestSyncValidation(unittest.TestCase):
@@ -184,6 +194,81 @@ class TestSyncValidation(unittest.TestCase):
         self.assertEqual(valid[0]["disciplines"], ["dance", "music"])
         self.assertEqual(valid[0]["role_label"], "Curator")
         self.assertEqual(valid[0]["status"], "active")
+
+class TestContactRoutes(unittest.TestCase):
+
+    def source_row(self, **extra):
+        row = {"source_id": "s1", "name": "Venue", "source_type": "club", "status": "active"}
+        row.update(extra)
+        return row
+
+    def clean(self, tab, row):
+        valid_rows, errors = validate_rows(tab, [row])
+        self.assertEqual(errors, [])
+        return filter_columns(tab, valid_rows)[0]
+
+    def test_source_contact_columns_are_synced(self):
+        row = self.clean("sources", self.source_row(
+            contact_email="info@example.com",
+            email_type="organisation_role",
+            contact_form_url="https://example.com/contact",
+            phone_public="03 000 0000",
+            other_links="https://example.com/a, https://example.com/b",
+        ))
+        self.assertEqual(row["contact_email"], "info@example.com")
+        self.assertEqual(row["email_type"], "organisation_role")
+        self.assertEqual(row["contact_form_url"], "https://example.com/contact")
+        self.assertEqual(row["phone_public"], "03 000 0000")
+        self.assertEqual(row["other_links"], ["https://example.com/a", "https://example.com/b"])
+
+    def test_blank_contact_cells_are_omitted_so_the_database_value_survives(self):
+        row = self.clean("sources", self.source_row(contact_email="", other_links="", phone_public=""))
+        for column in SOURCE_CONTACT_COLUMNS:
+            self.assertNotIn(column, row)
+
+    def test_curator_contact_columns_are_synced(self):
+        row = self.clean("curators", {
+            "curator_id": "c1", "name": "Person",
+            "portfolio_url": "https://example.com/work",
+            "other_links": "https://example.com/a",
+        })
+        self.assertEqual(row["portfolio_url"], "https://example.com/work")
+        self.assertEqual(row["other_links"], ["https://example.com/a"])
+        self.assertNotIn("contact_email", row)
+
+    def test_unknown_email_type_is_an_error(self):
+        _, errors = validate_rows("sources", [self.source_row(email_type="private")])
+        self.assertEqual(len(errors), 1)
+
+
+class TestTabReading(unittest.TestCase):
+
+    def test_annotated_v2_headers_map_to_column_names(self):
+        records = normalise_records([{
+            "notes (internal)": "n",
+            "affiliations (source_ids)": "a,b",
+            "description (max 200)": "d",
+            "source_id (venue)": "s",
+        }])
+        self.assertEqual(sorted(records[0]), ["affiliations", "description", "notes", "source_id"])
+
+    def test_staging_tab_is_never_read(self):
+        self.assertNotIn("events_tlv_staging", SYNC_TABS)
+        self.assertNotIn("events_tlv_staging", TAB_GIDS)
+
+    def test_every_synced_tab_has_a_gid(self):
+        self.assertEqual(set(SYNC_TABS), set(TAB_GIDS))
+
+    def test_unknown_tab_raises(self):
+        with self.assertRaises(ValueError):
+            fetch_tab_records("sheet-id", "nope")
+
+    def test_missing_tab_fails_the_run(self):
+        with mock.patch.object(sync, "fetch_tab_records", side_effect=LookupError("events")):
+            with self.assertRaises(SystemExit) as caught, contextlib.redirect_stdout(io.StringIO()):
+                load_tabs("sheet-id")
+        self.assertEqual(caught.exception.code, 1)
+
 
 if __name__ == '__main__':
     unittest.main()

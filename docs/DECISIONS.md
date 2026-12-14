@@ -1134,3 +1134,27 @@ single authoritative build.
 
 ## Rename Cue Radar -> Fellow (repo, README, docs) (2026-12-13)
 - Renamed in README, current docs, agent files, local dev config and the CI placeholder email. History files and the live URL `cue-radar.vercel.app` are unchanged; calendar event UIDs in `lib/ics.ts` are kept so earlier imports do not duplicate.
+
+## Task 24 — Tel Aviv alive, Phase 0 of SPEC C (2026-12-14)
+
+**Owner approval, 2026-12-14:** the pivot freeze is lifted for structure C; Phase 1 on a preview
+branch, no merge to the live site until after the 5 conversations; the 7 spec decisions as
+recommended. Recorded in `docs/PIVOT.md`.
+
+Judgment calls:
+- **Loud failures cover more than empty lists.** The same swallowed errors also showed as "not
+  found", "not saved" or a generic share card, so those fail loudly too. `app/error.tsx` and
+  `app/global-error.tsx` give the message, since production hides server error text.
+- **Curators "being researched" fallback removed.** It assumed migration 0012 might be missing.
+- **Not changed:** `supabase.auth.getUser()` errors (a signed-out visitor is reported as an error
+  by that call), and the middleware and server-client cookie handling.
+- **Sync reads all tabs before writing any**, so one bad tab cannot leave a half-synced database.
+- **v2 headers carry notes** ("affiliations (source_ids)"). The script strips a trailing
+  "(...)"; without it the sync would have blanked `sources.notes` and `curators.affiliations`.
+- **The service-account path no longer numericises cells**, which would have rejected a fee of 0
+  and dropped the leading zero of phone numbers.
+- **`sync_runs` (migration 0015) is new schema.** `/api/health` cannot report the last successful
+  sync without storing it somewhere. Additive, written only by the script. Applied live 2026-12-14
+  with the owner's approval.
+- **"Report a problem" needed no code change:** the footer already reads
+  `NEXT_PUBLIC_FEEDBACK_EMAIL`, throws without it, and `.env.example` has a placeholder.

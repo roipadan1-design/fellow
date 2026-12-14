@@ -102,11 +102,17 @@ function SignInContent() {
 
     let targetNext = nextParam
     if (data.user) {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('role_label, disciplines')
         .eq('id', data.user.id)
         .maybeSingle()
+
+      if (profileError) {
+        setLoading(false)
+        setFormError(`Signed in, but your profile could not be loaded: ${profileError.message}`)
+        return
+      }
 
       if (!profile || !profile.role_label || !profile.disciplines || profile.disciplines.length === 0) {
         targetNext = '/profile/edit?welcome=1'

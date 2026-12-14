@@ -8,6 +8,7 @@ import EmptyState from '@/components/hub/EmptyState'
 import Badge from '@/components/ui/Badge'
 import { vocabLabel } from '@/lib/labels'
 import type { Curator, Market, Source, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 type DiscoverTab = 'organizations' | 'curators' | 'artists'
 
@@ -45,8 +46,8 @@ export default async function DiscoverPage(props: DiscoverPageProps) {
   // Rule 4: cities, types and fields all come from the database. Cities are the
   // active pilot markets (Kyoto + Tokyo since migration 0011).
   const [{ data: marketsData }, { data: vocabData }] = await Promise.all([
-    supabase.from('markets').select('*').eq('is_active', true).order('display_name', { ascending: true }),
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
+    supabase.from('markets').select('*').eq('is_active', true).order('display_name', { ascending: true }).then((r) => must(r, 'markets')),
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
   ])
   const markets = (marketsData || []) as Market[]
   const vocab = (vocabData || []) as VocabEntry[]
@@ -61,16 +62,18 @@ export default async function DiscoverPage(props: DiscoverPageProps) {
   let sourceRows: Source[] = []
   let typeOptions: { value: string; label: string }[] = []
   let curatorRows: Curator[] = []
-  let curatorsUnavailable = false
 
   if (tab === 'organizations') {
     // Type options = the types that actually occur in the pilot's organisations
     // (a query result, rule 4), labelled from vocab.
-    const { data: typeData } = await supabase
-      .from('sources')
-      .select('source_type')
-      .eq('status', 'active')
-      .in('market', activeSlugs)
+    const { data: typeData } = must(
+      await supabase
+        .from('sources')
+        .select('source_type')
+        .eq('status', 'active')
+        .in('market', activeSlugs),
+      'sources types',
+    )
     const types = Array.from(new Set((typeData || []).map((r) => r.source_type as string))).sort()
     typeOptions = types.map((t) => ({ value: t, label: vocabLabel(vocab, 'source_type', t) }))
 
@@ -93,8 +96,7 @@ export default async function DiscoverPage(props: DiscoverPageProps) {
         ? query.order('source_type', { ascending: true }).order('name', { ascending: true })
         : query.order('tier', { ascending: true }).order('name', { ascending: true })
 
-    const { data, error } = await query
-    if (error) console.error('Error querying sources for Discover:', error.message)
+    const { data } = must(await query, 'sources')
     sourceRows = (data || []) as Source[]
   } else if (tab === 'curators') {
     let query = supabase
@@ -111,13 +113,7 @@ export default async function DiscoverPage(props: DiscoverPageProps) {
     if (city) query = query.eq('market', city)
     if (discipline) query = query.contains('disciplines', [discipline])
 
-    const { data, error } = await query
-    if (error) {
-      // The curators table arrives with migration 0012; until it is applied the
-      // tab says so plainly instead of pretending the directory is empty.
-      console.error('Error querying curators for Discover:', error.message)
-      curatorsUnavailable = true
-    }
+    const { data } = must(await query, 'curators')
     curatorRows = (data || []) as Curator[]
   }
 
@@ -213,8 +209,8 @@ export default async function DiscoverPage(props: DiscoverPageProps) {
                 })}
               </div>
             )
-          ) : curatorsUnavailable || curatorRows.length === 0 ? (
-            hasActiveFilters && !curatorsUnavailable ? (
+          ) : curatorRows.length === 0 ? (
+            hasActiveFilters ? (
               <EmptyState
                 title="No curators match these filters."
                 action={{ label: 'Clear filters', href: '/discover?tab=curators' }}

@@ -4,6 +4,7 @@ import { getActiveMarketSlugs, isInPilotScope } from '@/lib/markets'
 import SourceDetailView, { type ClosedOpportunity } from '@/components/sources/SourceDetailView'
 import { vocabLabel } from '@/lib/labels'
 import type { Curator, EventRow, HubFeedRow, Profile, Source, VocabEntry } from '@/lib/types'
+import { must } from '@/lib/supabase/must'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -14,11 +15,14 @@ export default async function SourceDetailPage({ params }: PageProps) {
 
   const supabase = await createClient()
 
-  const { data: sourceData } = await supabase
-    .from('sources')
-    .select('*, markets(display_name, country)')
-    .eq('source_id', id)
-    .maybeSingle()
+  const { data: sourceData } = must(
+    await supabase
+      .from('sources')
+      .select('*, markets(display_name, country)')
+      .eq('source_id', id)
+      .maybeSingle(),
+    'sources',
+  )
 
   if (!sourceData) {
     notFound()
@@ -48,8 +52,8 @@ export default async function SourceDetailPage({ params }: PageProps) {
     peopleResult,
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
-    supabase.from('hub_feed').select('*').eq('source_id', id).order('deadline', { ascending: true }),
+    supabase.from('vocab').select('*').order('sort_order', { ascending: true }).then((r) => must(r, 'vocab')),
+    supabase.from('hub_feed').select('*').eq('source_id', id).order('deadline', { ascending: true }).then((r) => must(r, 'hub_feed')),
     // Full history, excluding unverified draft/approved rows — this is a
     // public archive of calls that were actually live at some point, not a
     // preview of unverified pipeline content (AGENTS.md rule 1).
@@ -58,7 +62,8 @@ export default async function SourceDetailPage({ params }: PageProps) {
       .select('opp_id, title, deadline, created_at, expected_next_open, status')
       .eq('source_id', id)
       .in('status', ['live', 'expired', 'archived'])
-      .order('deadline', { ascending: false, nullsFirst: false }),
+      .order('deadline', { ascending: false, nullsFirst: false })
+      .then((r) => must(r, 'opportunities')),
     // Task 22 (migration 0012): events this organisation runs, still on or ahead.
     // Multi-day runs (exhibitions) count while end_date has not passed.
     supabase
@@ -66,14 +71,11 @@ export default async function SourceDetailPage({ params }: PageProps) {
       .select('*')
       .eq('source_id', id)
       .or(`date.gte.${today},end_date.gte.${today}`)
-      .order('date', { ascending: true }),
-    supabase.from('curators').select('*').eq('status', 'active').contains('affiliations', [id]),
+      .order('date', { ascending: true })
+      .then((r) => must(r, 'events')),
+    supabase.from('curators').select('*').eq('status', 'active').contains('affiliations', [id]).then((r) => must(r, 'curators')),
   ])
 
-  // Before migration 0012 is applied these two columns/tables do not exist; the
-  // page still renders (no events, no people) and the error is logged.
-  if (eventsResult.error) console.error('Error querying events for source:', eventsResult.error.message)
-  if (peopleResult.error) console.error('Error querying curators for source:', peopleResult.error.message)
   const upcomingEvents = (eventsResult.data || []) as EventRow[]
   const people = (peopleResult.data || []) as Curator[]
 
@@ -82,11 +84,10 @@ export default async function SourceDetailPage({ params }: PageProps) {
 
   let profile: Profile | null = null
   if (user) {
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle()
+    const { data: profileData } = must(
+      await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      'profiles',
+    )
     profile = profileData as Profile | null
   }
 
