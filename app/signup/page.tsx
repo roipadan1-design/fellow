@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import { signUpSchema, type SignUpFormData } from '@/lib/schemas/auth'
 import { createClient } from '@/lib/supabase/client'
+import { safeNext } from '@/lib/safe-next'
 
 function mapAuthError(message: string): string {
   if (message.includes('Invalid login credentials')) {
@@ -24,7 +25,8 @@ function mapAuthError(message: string): string {
 function SignUpContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const nextParam = searchParams.get('next') || '/profile/edit?welcome=1'
+  const requested = safeNext(searchParams.get('next'))
+  const nextParam = requested === '/' ? '/me?welcome=1' : requested
   const showApple = process.env.NEXT_PUBLIC_AUTH_APPLE === 'true'
 
   const [formData, setFormData] = useState<SignUpFormData>({
@@ -199,7 +201,7 @@ function SignUpContent() {
       {/* Footer Link */}
       <div className="flex items-center justify-center gap-2 t-body text-muted text-sm pt-4 border-t border-line">
         <span>Already have an account?</span>
-        <Link href="/signin" className="text-fg underline hover:opacity-80 font-medium">
+        <Link href={`/signin?next=${encodeURIComponent(requested)}`} className="text-fg underline hover:opacity-80 font-medium">
           Sign in
         </Link>
       </div>

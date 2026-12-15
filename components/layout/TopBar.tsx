@@ -19,7 +19,7 @@ interface TopBarProps {
  * viewport edge.
  */
 export default function TopBar({ isSignedIn, avatarUrl, fullName }: TopBarProps) {
-  const profileHref = isSignedIn ? '/profile/edit' : '/signin?next=/profile/edit'
+  const profileHref = isSignedIn ? '/me' : '/signin?next=/me'
 
   return (
     <header className="sticky top-0 z-40 h-16 bg-surface border-b border-line">
@@ -32,8 +32,8 @@ export default function TopBar({ isSignedIn, avatarUrl, fullName }: TopBarProps)
         <div className="flex items-center gap-3 shrink-0">
           {isSignedIn ? (
             <>
-              <Button href="/circuit" size="sm" className="hidden sm:inline-flex">
-                Around me
+              <Button href="/p/new" size="sm" className="hidden sm:inline-flex">
+                Add a production
               </Button>
               <Link
                 href={profileHref}

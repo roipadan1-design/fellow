@@ -21,6 +21,9 @@ export default function Footer() {
           >
             Report a problem
           </a>
+          <Link href="/policy" className="hover:text-fg underline transition-colors">
+            Your content
+          </Link>
           <Link href="/privacy" className="hover:text-fg underline transition-colors">
             Privacy
           </Link>

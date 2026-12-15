@@ -2,10 +2,10 @@ import Link from 'next/link'
 
 /**
  * Task 23: Saved moved out of the main nav and into the personal area. Both
- * /profile/edit and /saved carry this strip so the two read as one place.
+ * /me and /saved carry this strip so the two read as one place.
  */
 const TABS = [
-  { key: 'profile', label: 'Your profile', href: '/profile/edit' },
+  { key: 'profile', label: 'Me', href: '/me' },
   { key: 'saved', label: 'Saved', href: '/saved' },
 ] as const
 

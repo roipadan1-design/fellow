@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import PublicProfileView from '@/components/profile/PublicProfileView'
-import type { Profile } from '@/lib/types'
+import type { Profile, VocabEntry } from '@/lib/types'
+import { vocabLabel } from '@/lib/labels'
+import { loadProfileWork } from './data'
 import { must } from '@/lib/supabase/must'
 
 interface PageProps {
@@ -50,9 +52,29 @@ export default async function PublicProfilePage({ params }: PageProps) {
     initialFollowing = !!followRow
   }
 
+  const { data: vocabData } = must(
+    await supabase.from('vocab').select('*').order('sort_order', { ascending: true }),
+    'vocab',
+  )
+  const vocab = (vocabData || []) as VocabEntry[]
+  const { availability, ...work } = await loadProfileWork(supabase, profile.id, vocab)
+
+  let currentCityName: string | null = null
+  if (profile.current_city) {
+    const { data: market } = must(
+      await supabase.from('markets').select('display_name').eq('slug', profile.current_city).maybeSingle(),
+      'markets',
+    )
+    currentCityName = (market?.display_name as string | undefined) ?? null
+  }
+
   return (
     <PublicProfileView
       profile={profile as Profile}
+      work={work}
+      availability={availability}
+      currentCityName={currentCityName}
+      disciplineLabels={(profile as Profile).disciplines?.map((d) => vocabLabel(vocab, 'discipline', d))}
       isOwner={isOwner}
       viewerId={user?.id ?? null}
       initialFollowing={initialFollowing}

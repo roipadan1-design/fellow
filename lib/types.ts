@@ -17,6 +17,8 @@ export interface VocabEntry {
   label: string
   sort_order: number
   deprecated?: boolean
+  // Migration 0018: the discipline a credit_role belongs to
+  parent?: string | null
 }
 
 export interface HubFeedRow {
@@ -89,6 +91,9 @@ export interface Profile {
   // `profiles.gallery TEXT[]` — added by supabase/migrations/0008_profiles_gallery.sql
   // and applied to the live database (Task 21). Wired through ProfileForm/PublicProfileView.
   gallery?: string[]
+  // Migration 0018
+  base_city?: string | null
+  field_visibility?: Record<string, boolean>
 }
 
 export interface ProfileWork {
@@ -189,6 +194,96 @@ export interface Curator {
   contact_form_url?: string | null
   portfolio_url?: string | null
   other_links?: string[] | null
+}
+
+export type CreditStatus =
+  | 'self_declared'
+  | 'pending'
+  | 'confirmed_colleague'
+  | 'confirmed_org'
+  | 'declined'
+
+/** Migration 0016 */
+export interface Production {
+  id: string
+  title: string
+  year?: number | null
+  premiere_date?: string | null
+  discipline?: string | null
+  event_id?: string | null
+  venue_source_id?: string | null
+  venue_text?: string | null
+  festival_text?: string | null
+  city?: string | null
+  source_url?: string | null
+  description?: string | null
+  created_by?: string | null
+}
+
+export interface CreditPerson {
+  handle: string
+  full_name: string
+  avatar_url?: string | null
+}
+
+export interface Credit {
+  id: string
+  production_id: string
+  profile_id?: string | null
+  invited_name?: string | null
+  role: string
+  role_detail?: string | null
+  status: CreditStatus
+  source_url?: string | null
+  added_by: string
+  is_public: boolean
+}
+
+export type RepertoireStatus = 'active' | 'retired' | 'touring_ready' | 'desired'
+
+/** Migration 0017 */
+export interface RepertoireItem {
+  id: string
+  profile_id: string
+  production_id?: string | null
+  title: string
+  author_text?: string | null
+  role_text?: string | null
+  status: RepertoireStatus
+  duration_min?: number | null
+  cast_size?: number | null
+  tech_notes?: string | null
+  sort_order: number
+}
+
+export interface AvailabilityWindow {
+  id: string
+  profile_id: string
+  city: string
+  from_date: string
+  until_date: string
+  note?: string | null
+}
+
+/** Migration 0018, view week_board */
+export interface WeekBoardRow {
+  event_id: string
+  market: string
+  market_name: string
+  timezone: string
+  title: string
+  venue_name: string
+  venue_source_id?: string | null
+  event_type: string
+  disciplines: string[]
+  date: string
+  time?: string | null
+  end_date?: string | null
+  ticket_url?: string | null
+  evidence_url?: string | null
+  is_demo?: boolean | null
+  production_id?: string | null
+  credit_count: number
 }
 
 export interface Follow {
