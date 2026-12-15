@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import { signInSchema, type SignInFormData } from '@/lib/schemas/auth'
 import { createClient } from '@/lib/supabase/client'
+import { safeNext } from '@/lib/safe-next'
 
 function mapAuthError(message: string): string {
   if (message.includes('Invalid login credentials')) {
@@ -24,7 +25,7 @@ function mapAuthError(message: string): string {
 function SignInContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const nextParam = searchParams.get('next') || '/circuit'
+  const nextParam = safeNext(searchParams.get('next'))
   const showApple = process.env.NEXT_PUBLIC_AUTH_APPLE === 'true'
 
   const [formData, setFormData] = useState<SignInFormData>({
@@ -114,8 +115,10 @@ function SignInContent() {
         return
       }
 
-      if (!profile || !profile.role_label || !profile.disciplines || profile.disciplines.length === 0) {
-        targetNext = '/profile/edit?welcome=1'
+      const incomplete = !profile || !profile.role_label || !profile.disciplines || profile.disciplines.length === 0
+      // Someone who came for a specific page (a confirmation link) goes there first.
+      if (incomplete && nextParam === '/') {
+        targetNext = '/me?welcome=1'
       }
     }
 
@@ -234,7 +237,7 @@ function SignInContent() {
       {/* Footer Link */}
       <div className="flex items-center justify-center gap-2 t-body text-muted text-sm pt-4 border-t border-line">
         <span>New here?</span>
-        <Link href="/signup" className="text-fg underline hover:opacity-80 font-medium">
+        <Link href={`/signup?next=${encodeURIComponent(nextParam)}`} className="text-fg underline hover:opacity-80 font-medium">
           Create an account
         </Link>
       </div>

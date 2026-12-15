@@ -11,6 +11,8 @@ export const profileSchema = z.object({
   disciplines: z.array(z.string()).default([]),
   bio: z.string().max(600, 'Bio must be at most 600 characters').optional(),
   locations: z.string().optional(),
+  base_city: z.string().max(120, 'At most 120 characters').optional(),
+  field_visibility: z.record(z.string(), z.boolean()).default({}),
   current_city: z.string().optional(),
   current_city_until: z.string().optional(),
   open_for_collab: z.boolean().default(false),

@@ -1,9 +1,10 @@
 import React from 'react'
-import Link from 'next/link'
 import { IconLinkRow, toInstagramUrl } from '@/components/ui/LinkIcon'
 import ShareLink from './ShareLink'
 import FollowButton from './FollowButton'
 import Button from '@/components/ui/Button'
+import Badge from '@/components/ui/Badge'
+import ProfileWork, { type ProfileWorkData } from './ProfileWork'
 import type { ProfileView, Profile } from '@/lib/types'
 
 interface PublicProfileViewProps {
@@ -11,6 +12,11 @@ interface PublicProfileViewProps {
   isOwner?: boolean
   viewerId?: string | null
   initialFollowing?: boolean
+  // Task 25. All optional so the preview fixtures keep working.
+  work?: ProfileWorkData
+  availability?: string | null
+  disciplineLabels?: string[]
+  currentCityName?: string | null
 }
 
 function formatDateShort(dateStr?: string | null): string {
@@ -46,6 +52,10 @@ export default function PublicProfileView({
   isOwner = false,
   viewerId = null,
   initialFollowing = false,
+  work,
+  availability = null,
+  disciplineLabels,
+  currentCityName,
 }: PublicProfileViewProps) {
   const initials = getInitials(profile.full_name)
   const locationsText =
@@ -70,15 +80,16 @@ export default function PublicProfileView({
     }
   }
 
+  const disciplines = disciplineLabels ?? profile.disciplines ?? []
+  // Contact links the owner switched off are not shown. Missing means shown.
+  const shown = (key: string) => profile.field_visibility?.[key] !== false
+  const social = profile.social_links ?? {}
   const bioParagraphs = profile.bio ? profile.bio.split('\n\n') : []
   const galleryImages = profile.gallery && profile.gallery.length > 0 ? profile.gallery : []
 
   // Facts rows calculation
   const factsRows: { label: string; value: string }[] = []
   if (locationsText) factsRows.push({ label: 'Location', value: locationsText })
-  if (profile.disciplines && profile.disciplines.length > 0) {
-    factsRows.push({ label: 'Disciplines', value: profile.disciplines.join(', ') })
-  }
   if (profile.active_since) factsRows.push({ label: 'Active since', value: String(profile.active_since) })
   if (profile.languages && profile.languages.length > 0) {
     factsRows.push({ label: 'Languages', value: profile.languages.join(', ') })
@@ -115,8 +126,12 @@ export default function PublicProfileView({
           {profile.role_label && (
             <div className="t-meta text-fg">{profile.role_label}</div>
           )}
-          {locationsText && (
-            <div className="t-meta text-muted">{locationsText}</div>
+          {disciplines.length > 0 && <div className="t-meta">{disciplines.join(' · ')}</div>}
+          {profile.base_city && <div className="t-meta">Based in {profile.base_city}</div>}
+          {availability && (
+            <div>
+              <Badge tone="positive">{availability}</Badge>
+            </div>
           )}
         </div>
       </div>
@@ -125,7 +140,7 @@ export default function PublicProfileView({
       <div className="flex flex-col gap-1.5 t-body text-fg">
         {profile.current_city && (
           <p>
-            Currently in {profile.current_city}
+            Currently in {currentCityName ?? profile.current_city}
             {profile.current_city_until ? ` until ${formatDateShort(profile.current_city_until)}` : ''}
           </p>
         )}
@@ -147,9 +162,9 @@ export default function PublicProfileView({
           />
         )}
         {isOwner && (
-          <Link href="/profile/edit">
-            <Button variant="secondary">Edit profile</Button>
-          </Link>
+          <Button variant="secondary" href="/me">
+            Edit profile
+          </Button>
         )}
       </div>
 
@@ -173,6 +188,8 @@ export default function PublicProfileView({
           ))}
         </div>
       )}
+
+      {work && <ProfileWork {...work} />}
 
       {/* 6. Selected works */}
       {profile.works && profile.works.length > 0 && (
@@ -213,7 +230,7 @@ export default function PublicProfileView({
       {/* 8. Gallery */}
       {galleryImages.length > 0 && (
         <div className="flex flex-col gap-3">
-          <div className="t-meta text-muted">GALLERY</div>
+          <div className="t-meta text-muted">MEDIA</div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {galleryImages.map((src, idx) =>
               src ? (
@@ -238,18 +255,29 @@ export default function PublicProfileView({
       )}
 
       {/* 9. Links: one logo per link (Task 23) */}
-      {profile.social_links && (
-        <IconLinkRow
-          links={[
-            { href: toInstagramUrl(profile.social_links.instagram), kind: 'instagram' },
-            { href: profile.social_links.website, kind: 'website' },
-            { href: profile.social_links.spotify },
-            { href: profile.social_links.soundcloud },
-            { href: profile.social_links.bandcamp },
-            { href: profile.social_links.youtube },
-            { href: profile.social_links.vimeo },
-          ]}
-        />
+      {[
+        'instagram',
+        'website',
+        'spotify',
+        'soundcloud',
+        'bandcamp',
+        'youtube',
+        'vimeo',
+      ].some((key) => shown(key) && social[key as keyof typeof social]) && (
+        <section className="flex flex-col gap-3">
+          <h2 className="t-label">Contact</h2>
+          <IconLinkRow
+            links={[
+              { href: shown('instagram') ? toInstagramUrl(social.instagram) : null, kind: 'instagram' },
+              { href: shown('website') ? social.website : null, kind: 'website' },
+              { href: shown('spotify') ? social.spotify : null },
+              { href: shown('soundcloud') ? social.soundcloud : null },
+              { href: shown('bandcamp') ? social.bandcamp : null },
+              { href: shown('youtube') ? social.youtube : null },
+              { href: shown('vimeo') ? social.vimeo : null },
+            ]}
+          />
+        </section>
       )}
     </div>
   )

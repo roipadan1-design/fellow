@@ -218,6 +218,9 @@ export default function DevPreviewPage() {
         </div>
         <div className="border-t border-line pt-4">
           <ProfileForm
+            initialProfile={null}
+            userId=""
+            cities={markets}
             disciplineOptions={vocab.filter((v) => v.category === 'discipline' && !v.deprecated)}
           />
         </div>

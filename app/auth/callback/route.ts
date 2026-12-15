@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { must } from '@/lib/supabase/must'
+import { safeNext } from '@/lib/safe-next'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/circuit'
+  const next = safeNext(searchParams.get('next'))
 
   if (code) {
     const supabase = await createClient()
@@ -20,8 +21,9 @@ export async function GET(request: Request) {
           'profiles',
         )
 
-        if (!profile || !profile.role_label || !profile.disciplines || profile.disciplines.length === 0) {
-          targetNext = '/profile/edit?welcome=1'
+        const incomplete = !profile || !profile.role_label || !profile.disciplines || profile.disciplines.length === 0
+        if (incomplete && next === '/') {
+          targetNext = '/me?welcome=1'
         }
       }
 

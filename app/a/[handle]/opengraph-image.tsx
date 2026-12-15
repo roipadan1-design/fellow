@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@/lib/supabase/server'
-import type { Profile } from '@/lib/types'
+import type { Profile, VocabEntry } from '@/lib/types'
+import { vocabLabel } from '@/lib/labels'
 import { must } from '@/lib/supabase/must'
 
 export const size = { width: 1200, height: 630 }
@@ -23,6 +24,8 @@ const C = {
 async function loadFont(): Promise<ArrayBuffer> {
   const url = 'https://fonts.gstatic.com/s/archivo/v19/k3kPo8UDI-1M0wlSV9XQ.woff'
   const res = await fetch(url)
+  // A 404 body is HTML, which crashes the image renderer if passed on as a font.
+  if (!res.ok) throw new Error(`Font request failed: ${res.status}`)
   return res.arrayBuffer()
 }
 
@@ -37,7 +40,7 @@ export default async function ProfileOGImage({ params }: PageProps) {
   const { data: profileData } = must(
     await supabase
       .from('profiles')
-      .select('full_name, role_label, disciplines, locations, is_public')
+      .select('full_name, role_label, disciplines, base_city, is_public')
       .eq('handle', handle)
       .maybeSingle(),
     'profiles',
@@ -45,20 +48,31 @@ export default async function ProfileOGImage({ params }: PageProps) {
 
   const profile = profileData as Pick<
     Profile,
-    'full_name' | 'role_label' | 'disciplines' | 'locations' | 'is_public'
+    'full_name' | 'role_label' | 'disciplines' | 'base_city' | 'is_public'
   > | null
 
   // If profile not found or not public, still render a generic card
   const name = profile?.full_name ?? handle
   const roleLabel = profile?.role_label ?? ''
-  const disciplines = (profile?.disciplines ?? []).join(', ')
+  const { data: vocabData } = must(
+    await supabase.from('vocab').select('*').eq('category', 'discipline'),
+    'vocab',
+  )
+  const vocab = (vocabData || []) as VocabEntry[]
+  const disciplines = [
+    (profile?.disciplines ?? []).map((d) => vocabLabel(vocab, 'discipline', d)).join(', '),
+    profile?.base_city,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const handleDisplay = `@${handle}`
 
   let fontData: ArrayBuffer | null = null
   try {
     fontData = await loadFont()
-  } catch {
-    // Proceed without custom font
+  } catch (error) {
+    // The card still renders, in the default font.
+    console.error('Open Graph font could not be loaded', error)
   }
 
   return new ImageResponse(
@@ -183,7 +197,7 @@ export default async function ProfileOGImage({ params }: PageProps) {
       ...size,
       fonts: fontData
         ? [{ name: 'Archivo', data: fontData, weight: 800, style: 'normal' as const }]
-        : [],
+        : undefined, // an empty list would remove the default font too
     },
   )
 }
